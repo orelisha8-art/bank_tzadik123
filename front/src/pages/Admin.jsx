@@ -1,17 +1,31 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useBank } from '../context/BankContext';
 
 export default function Admin() {
-  const { customers, deleteCustomer, deleteExpense } = useBank();
+  const { fetchCustomers, deleteCustomer, deleteExpense } = useBank();
+  const [customers, setCustomers] = useState([]);
   const [selectedId, setSelectedId] = useState(null);
   const navigate = useNavigate();
 
+  const loadCustomers = () => fetchCustomers().then(setCustomers);
+
+  useEffect(() => {
+    loadCustomers();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const selected = customers.find((c) => c.id === selectedId) || null;
 
-  const handleDeleteCustomer = () => {
-    deleteCustomer(selected.id);
+  const handleDeleteCustomer = async () => {
+    await deleteCustomer(selected.id);
     setSelectedId(null);
+    loadCustomers();
+  };
+
+  const handleDeleteExpense = async (index) => {
+    const updated = await deleteExpense(selected.id, index);
+    setCustomers((prev) => prev.map((c) => (c.id === updated.id ? updated : c)));
   };
 
   return (
@@ -64,7 +78,7 @@ export default function Admin() {
                 <li key={i}>
                   <span>{exp.company}</span>
                   <span>{exp.amount}</span>
-                  <button className="x-btn" onClick={() => deleteExpense(selected.id, i)}>
+                  <button className="x-btn" onClick={() => handleDeleteExpense(i)}>
                     X
                   </button>
                 </li>

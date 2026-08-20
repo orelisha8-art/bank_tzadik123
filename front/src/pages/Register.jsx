@@ -6,30 +6,36 @@ export default function Register() {
   const location = useLocation();
   const isEdit = location.pathname === '/Edit';
   const navigate = useNavigate();
-  const { customers, addCustomer, updateCustomer, currentUser, setCurrentUserId } = useBank();
+  const { currentUserName, setCurrentUser, fetchCustomerByName, registerCustomer, updateCustomer } =
+    useBank();
 
   const [id, setId] = useState('');
+  const [originalId, setOriginalId] = useState(null);
   const [fullName, setFullName] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [money, setMoney] = useState('');
 
   useEffect(() => {
-    if (isEdit && !currentUser) {
+    if (!isEdit) return;
+    if (!currentUserName) {
       navigate('/');
       return;
     }
-    if (isEdit && currentUser) {
-      setId(currentUser.id);
-      setFullName(currentUser.fullName);
-      setPassword(currentUser.password);
-      setConfirmPassword(currentUser.password);
-      setMoney(String(currentUser.balance));
-    }
+    fetchCustomerByName(currentUserName).then((customer) => {
+      if (!customer) {
+        navigate('/');
+        return;
+      }
+      setId(customer.id);
+      setOriginalId(customer.id);
+      setFullName(customer.fullName);
+      setMoney(String(customer.balance));
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isEdit, currentUser?.id]);
+  }, [isEdit, currentUserName]);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
     if (!/^\d{9}$/.test(id)) {
@@ -40,14 +46,19 @@ export default function Register() {
       alert('שם מלא חייב להכיל לפחות 4 תווים');
       return;
     }
-    if (password.length < 6) {
-      alert('ססמא חייבת להכיל לפחות 6 תווים');
-      return;
+
+    const changingPassword = !isEdit || password !== '' || confirmPassword !== '';
+    if (changingPassword) {
+      if (password.length < 6) {
+        alert('ססמא חייבת להכיל לפחות 6 תווים');
+        return;
+      }
+      if (password !== confirmPassword) {
+        alert('אימות הססמא אינו תואם לססמא');
+        return;
+      }
     }
-    if (password !== confirmPassword) {
-      alert('אימות הססמא אינו תואם לססמא');
-      return;
-    }
+
     const moneyNum = Number(money);
     if (money === '' || Number.isNaN(moneyNum) || moneyNum < 0 || moneyNum > 1000000) {
       alert('כסף חייב להיות מספר בין 0 ל-1,000,000');
@@ -55,34 +66,21 @@ export default function Register() {
     }
 
     const trimmedName = fullName.trim();
-    const idTaken = customers.some(
-      (c) => c.id === id && (!isEdit || c.id !== currentUser.id),
-    );
-    if (idTaken) {
-      alert('ת"ז זו כבר קיימת במערכת');
-      return;
-    }
-    const nameTaken = customers.some(
-      (c) => c.fullName === trimmedName && (!isEdit || c.id !== currentUser.id),
-    );
-    if (nameTaken) {
-      alert('שם המשתמש כבר קיים במערכת');
-      return;
-    }
 
-    if (isEdit) {
-      updateCustomer(currentUser.id, {
-        id,
-        fullName: trimmedName,
-        password,
-        balance: moneyNum,
-      });
-      setCurrentUserId(id);
-      navigate(`/${encodeURIComponent(trimmedName)}`);
-    } else {
-      addCustomer({ id, fullName: trimmedName, password, balance: moneyNum, expenses: [] });
-      alert('החשבון נוצר בהצלחה');
-      navigate('/');
+    try {
+      if (isEdit) {
+        const payload = { id, fullName: trimmedName, balance: moneyNum };
+        if (changingPassword) payload.password = password;
+        await updateCustomer(originalId, payload);
+        setCurrentUser(trimmedName);
+        navigate(`/${encodeURIComponent(trimmedName)}`);
+      } else {
+        await registerCustomer({ id, fullName: trimmedName, password, balance: moneyNum });
+        alert('החשבון נוצר בהצלחה');
+        navigate('/');
+      }
+    } catch (err) {
+      alert(err.message);
     }
   };
 
@@ -99,7 +97,7 @@ export default function Register() {
           <input value={fullName} onChange={(e) => setFullName(e.target.value)} />
         </label>
         <label>
-          ססמא
+          {isEdit ? 'ססמא חדשה (השאר ריק כדי לא לשנות)' : 'ססמא'}
           <input
             type="password"
             value={password}

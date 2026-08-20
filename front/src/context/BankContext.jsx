@@ -1,67 +1,76 @@
-import { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, useContext, useState } from 'react';
 
-const STORAGE_KEY = 'bank_customers';
-const CURRENT_USER_KEY = 'bank_current_user_id';
+const CURRENT_USER_KEY = 'bank_current_user_name';
 
 const BankContext = createContext(null);
 
-function loadCustomers() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? JSON.parse(raw) : [];
-  } catch {
-    return [];
+async function apiFetch(url, options = {}) {
+  const res = await fetch(url, {
+    ...options,
+    headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
+  });
+  const data = await res.json().catch(() => null);
+  if (!res.ok) {
+    throw new Error((data && data.error) || 'שגיאה בשרת');
   }
+  return data;
 }
 
 export function BankProvider({ children }) {
-  const [customers, setCustomers] = useState(loadCustomers);
-  const [currentUserId, setCurrentUserId] = useState(
+  const [currentUserName, setCurrentUserName] = useState(
     () => localStorage.getItem(CURRENT_USER_KEY) || null,
   );
 
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(customers));
-  }, [customers]);
-
-  useEffect(() => {
-    if (currentUserId) localStorage.setItem(CURRENT_USER_KEY, currentUserId);
+  const setCurrentUser = (name) => {
+    setCurrentUserName(name);
+    if (name) localStorage.setItem(CURRENT_USER_KEY, name);
     else localStorage.removeItem(CURRENT_USER_KEY);
-  }, [currentUserId]);
+  };
 
-  const addCustomer = (customer) => setCustomers((prev) => [...prev, customer]);
+  const login = (username, password) =>
+    apiFetch('/api/login', { method: 'POST', body: JSON.stringify({ username, password }) });
 
-  const updateCustomer = (id, updates) =>
-    setCustomers((prev) => prev.map((c) => (c.id === id ? { ...c, ...updates } : c)));
+  const fetchCustomers = () => apiFetch('/api/customers');
 
-  const deleteCustomer = (id) => setCustomers((prev) => prev.filter((c) => c.id !== id));
+  const fetchCustomerByName = async (name) => {
+    const all = await fetchCustomers();
+    return all.find((c) => c.fullName === name) || null;
+  };
 
-  const addExpense = (id, expense) =>
-    setCustomers((prev) =>
-      prev.map((c) => (c.id === id ? { ...c, expenses: [...c.expenses, expense] } : c)),
-    );
+  const registerCustomer = (customer) =>
+    apiFetch('/api/customers', { method: 'POST', body: JSON.stringify(customer) });
 
-  const deleteExpense = (id, expenseIndex) =>
-    setCustomers((prev) =>
-      prev.map((c) =>
-        c.id === id
-          ? { ...c, expenses: c.expenses.filter((_, i) => i !== expenseIndex) }
-          : c,
-      ),
-    );
+  const updateCustomer = (originalId, updates) =>
+    apiFetch(`/api/customers?id=${encodeURIComponent(originalId)}`, {
+      method: 'PUT',
+      body: JSON.stringify(updates),
+    });
 
-  const currentUser = customers.find((c) => c.id === currentUserId) || null;
+  const deleteCustomer = (id) =>
+    apiFetch(`/api/customers?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
+
+  const addExpense = (customerId, expense) =>
+    apiFetch('/api/expenses', {
+      method: 'POST',
+      body: JSON.stringify({ customerId, ...expense }),
+    });
+
+  const deleteExpense = (customerId, index) =>
+    apiFetch(`/api/expenses?customerId=${encodeURIComponent(customerId)}&index=${index}`, {
+      method: 'DELETE',
+    });
 
   const value = {
-    customers,
-    addCustomer,
+    currentUserName,
+    setCurrentUser,
+    login,
+    fetchCustomers,
+    fetchCustomerByName,
+    registerCustomer,
     updateCustomer,
     deleteCustomer,
     addExpense,
     deleteExpense,
-    currentUserId,
-    setCurrentUserId,
-    currentUser,
   };
 
   return <BankContext.Provider value={value}>{children}</BankContext.Provider>;

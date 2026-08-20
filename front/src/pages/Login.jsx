@@ -5,28 +5,23 @@ import { useBank } from '../context/BankContext';
 export default function Login() {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
-  const { customers, setCurrentUserId } = useBank();
+  const { login, setCurrentUser } = useBank();
   const navigate = useNavigate();
 
-  const handleLogin = (e) => {
+  const handleLogin = async (e) => {
     e.preventDefault();
 
-    if (username === 'ADMIN' && password === 'ADMIN') {
-      navigate('/Admin');
-      return;
-    }
-
-    const customer = customers.find(
-      (c) => c.fullName === username && c.password === password,
-    );
-
-    if (!customer) {
+    try {
+      const result = await login(username, password);
+      if (result.isAdmin) {
+        navigate('/Admin');
+        return;
+      }
+      setCurrentUser(result.fullName);
+      navigate(`/${encodeURIComponent(result.fullName)}`);
+    } catch {
       alert('שם משתמש או ססמא שגויים');
-      return;
     }
-
-    setCurrentUserId(customer.id);
-    navigate(`/${encodeURIComponent(customer.fullName)}`);
   };
 
   return (

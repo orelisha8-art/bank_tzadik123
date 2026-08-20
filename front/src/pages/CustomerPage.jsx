@@ -5,18 +5,34 @@ import { useBank } from '../context/BankContext';
 export default function CustomerPage() {
   const { name } = useParams();
   const navigate = useNavigate();
-  const { customers, addExpense, setCurrentUserId } = useBank();
+  const { fetchCustomerByName, addExpense, setCurrentUser } = useBank();
+  const [customer, setCustomer] = useState(undefined);
   const [showAction, setShowAction] = useState(false);
   const [amount, setAmount] = useState('');
   const [company, setCompany] = useState('');
 
-  const customer = customers.find((c) => c.fullName === decodeURIComponent(name));
+  const decodedName = decodeURIComponent(name);
 
   useEffect(() => {
-    if (customer) setCurrentUserId(customer.id);
-  }, [customer, setCurrentUserId]);
+    let active = true;
+    fetchCustomerByName(decodedName).then((c) => {
+      if (active) setCustomer(c);
+    });
+    return () => {
+      active = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [decodedName]);
 
-  if (!customer) {
+  useEffect(() => {
+    if (customer) setCurrentUser(customer.fullName);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [customer]);
+
+  if (customer === undefined) {
+    return <div className="page centered">טוען...</div>;
+  }
+  if (customer === null) {
     return <Navigate to="/" replace />;
   }
 
@@ -24,15 +40,16 @@ export default function CustomerPage() {
     alert(`היתרה שלך היא: ${customer.balance} ש"ח`);
   };
 
-  const handleConfirmAction = () => {
-    addExpense(customer.id, { company, amount: Number(amount) });
+  const handleConfirmAction = async () => {
+    const updated = await addExpense(customer.id, { company, amount: Number(amount) });
+    setCustomer(updated);
     setAmount('');
     setCompany('');
     setShowAction(false);
   };
 
   const handleExit = () => {
-    setCurrentUserId(null);
+    setCurrentUser(null);
     navigate('/');
   };
 
