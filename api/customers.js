@@ -13,7 +13,7 @@ export default async function handler(req, res) {
   await connectDB();
 
   if (req.method === 'GET') {
-    const customers = await Customer.find({}, { password: 0, __v: 0 }).lean();
+    const customers = await Customer.find({}, { __v: 0 }).lean();
     return res.status(200).json(customers);
   }
 
@@ -55,7 +55,7 @@ export default async function handler(req, res) {
 
     const error = validateCommon({ id, fullName: trimmedName, balance });
     if (error) return res.status(400).json({ error });
-    if (password && password.length < 6) {
+    if (!password || password.length < 6) {
       return res.status(400).json({ error: 'ססמא חייבת להכיל לפחות 6 תווים' });
     }
 
@@ -66,13 +66,11 @@ export default async function handler(req, res) {
       return res.status(409).json({ error: 'שם המשתמש כבר קיים במערכת' });
     }
 
-    const update = { id, fullName: trimmedName, balance };
-    if (password) update.password = password;
-
-    const updated = await Customer.findOneAndUpdate({ id: originalId }, update, {
-      new: true,
-      projection: { password: 0, __v: 0 },
-    }).lean();
+    const updated = await Customer.findOneAndUpdate(
+      { id: originalId },
+      { id, fullName: trimmedName, password, balance },
+      { new: true, projection: { __v: 0 } },
+    ).lean();
 
     if (!updated) return res.status(404).json({ error: 'לקוח לא נמצא' });
     return res.status(200).json(updated);

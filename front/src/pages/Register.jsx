@@ -1,6 +1,10 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useBank } from '../context/BankContext';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
 export default function Register() {
   const location = useLocation();
@@ -30,6 +34,8 @@ export default function Register() {
       setId(customer.id);
       setOriginalId(customer.id);
       setFullName(customer.fullName);
+      setPassword(customer.password);
+      setConfirmPassword(customer.password);
       setMoney(String(customer.balance));
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -46,17 +52,13 @@ export default function Register() {
       alert('שם מלא חייב להכיל לפחות 4 תווים');
       return;
     }
-
-    const changingPassword = !isEdit || password !== '' || confirmPassword !== '';
-    if (changingPassword) {
-      if (password.length < 6) {
-        alert('ססמא חייבת להכיל לפחות 6 תווים');
-        return;
-      }
-      if (password !== confirmPassword) {
-        alert('אימות הססמא אינו תואם לססמא');
-        return;
-      }
+    if (password.length < 6) {
+      alert('ססמא חייבת להכיל לפחות 6 תווים');
+      return;
+    }
+    if (password !== confirmPassword) {
+      alert('אימות הססמא אינו תואם לססמא');
+      return;
     }
 
     const moneyNum = Number(money);
@@ -69,9 +71,7 @@ export default function Register() {
 
     try {
       if (isEdit) {
-        const payload = { id, fullName: trimmedName, balance: moneyNum };
-        if (changingPassword) payload.password = password;
-        await updateCustomer(originalId, payload);
+        await updateCustomer(originalId, { id, fullName: trimmedName, password, balance: moneyNum });
         setCurrentUser(trimmedName);
         navigate(`/${encodeURIComponent(trimmedName)}`);
       } else {
@@ -85,39 +85,65 @@ export default function Register() {
   };
 
   return (
-    <div className="page centered">
-      <form className="card" onSubmit={handleSubmit}>
-        <h1>{isEdit ? 'עריכת פרטים' : 'יצירת לקוח חדש'}</h1>
-        <label>
-          ת&quot;ז
-          <input value={id} onChange={(e) => setId(e.target.value)} />
-        </label>
-        <label>
-          שם מלא
-          <input value={fullName} onChange={(e) => setFullName(e.target.value)} />
-        </label>
-        <label>
-          {isEdit ? 'ססמא חדשה (השאר ריק כדי לא לשנות)' : 'ססמא'}
-          <input
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
-        </label>
-        <label>
-          אימות ססמא
-          <input
-            type="password"
-            value={confirmPassword}
-            onChange={(e) => setConfirmPassword(e.target.value)}
-          />
-        </label>
-        <label>
-          כסף
-          <input type="number" value={money} onChange={(e) => setMoney(e.target.value)} />
-        </label>
-        <button type="submit">{isEdit ? 'שמור' : 'create'}</button>
-      </form>
+    <div className="flex min-h-svh items-center justify-center p-4">
+      <Card className="relative w-full max-w-sm animate-rise overflow-hidden py-8 shadow-xl">
+        <div className="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-l from-primary to-accent" />
+        <CardHeader>
+          <CardTitle className="text-center text-2xl font-bold">
+            {isEdit ? 'עריכת פרטים' : 'יצירת לקוח חדש'}
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="id">ת&quot;ז</Label>
+              <Input id="id" className="h-11" value={id} onChange={(e) => setId(e.target.value)} />
+            </div>
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="fullName">שם מלא</Label>
+              <Input
+                id="fullName"
+                className="h-11"
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+              />
+            </div>
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="password">ססמא</Label>
+              <Input
+                id="password"
+                type="password"
+                className="h-11"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+              />
+            </div>
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="confirmPassword">אימות ססמא</Label>
+              <Input
+                id="confirmPassword"
+                type="password"
+                className="h-11"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+              />
+            </div>
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="money">כסף</Label>
+              <Input
+                id="money"
+                type="number"
+                className="h-11"
+                value={money}
+                onChange={(e) => setMoney(e.target.value)}
+              />
+            </div>
+            <Button type="submit" className="mt-2 h-11 text-base">
+              {isEdit ? 'שמור' : 'create'}
+            </Button>
+          </form>
+        </CardContent>
+      </Card>
     </div>
   );
 }

@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import { useBank } from '../context/BankContext';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
 export default function CustomerPage() {
   const { name } = useParams();
@@ -30,7 +33,11 @@ export default function CustomerPage() {
   }, [customer]);
 
   if (customer === undefined) {
-    return <div className="page centered">טוען...</div>;
+    return (
+      <div className="flex min-h-svh items-center justify-center">
+        <div className="spinner" aria-label="טוען" />
+      </div>
+    );
   }
   if (customer === null) {
     return <Navigate to="/" replace />;
@@ -54,34 +61,55 @@ export default function CustomerPage() {
   };
 
   return (
-    <div className="page centered">
-      <div className="card">
-        <h1>שלום, {customer.fullName}</h1>
-        <div className="button-row">
-          <button onClick={handleBalance}>Balance</button>
-          <button onClick={() => setShowAction((prev) => !prev)}>Action</button>
-          <button onClick={() => navigate('/Edit')}>Edit</button>
-          <button onClick={handleExit}>EXIT</button>
-        </div>
-
-        {showAction && (
-          <div className="action-panel">
-            <input
-              type="number"
-              placeholder="סכום"
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-            />
-            <input
-              type="text"
-              placeholder="שם חברה"
-              value={company}
-              onChange={(e) => setCompany(e.target.value)}
-            />
-            <button onClick={handleConfirmAction}>אישור רכישה</button>
+    <div className="flex min-h-svh items-center justify-center p-4">
+      <Card className="relative w-full max-w-sm animate-rise overflow-hidden py-8 shadow-xl">
+        <div className="absolute inset-x-0 top-0 h-1.5 bg-gradient-to-l from-primary to-accent" />
+        <CardHeader>
+          <CardTitle className="text-center text-2xl font-bold">שלום, {customer.fullName}</CardTitle>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-4">
+          <div className="grid grid-cols-2 gap-2.5">
+            <Button className="h-11 bg-accent text-accent-foreground hover:bg-accent/85" onClick={handleBalance}>
+              Balance
+            </Button>
+            <Button className="h-11" onClick={() => setShowAction((prev) => !prev)}>
+              Action
+            </Button>
+            <Button variant="outline" className="h-11" onClick={() => navigate('/Edit')}>
+              Edit
+            </Button>
+            <Button
+              variant="outline"
+              className="h-11 border-destructive/40 text-destructive hover:bg-destructive/10"
+              onClick={handleExit}
+            >
+              EXIT
+            </Button>
           </div>
-        )}
-      </div>
+
+          {showAction && (
+            <div className="animate-rise flex flex-col gap-3 border-t border-dashed pt-4">
+              <Input
+                type="number"
+                placeholder="סכום"
+                className="h-11"
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
+              />
+              <Input
+                type="text"
+                placeholder="שם חברה"
+                className="h-11"
+                value={company}
+                onChange={(e) => setCompany(e.target.value)}
+              />
+              <Button className="h-11" onClick={handleConfirmAction}>
+                אישור רכישה
+              </Button>
+            </div>
+          )}
+        </CardContent>
+      </Card>
     </div>
   );
 }
