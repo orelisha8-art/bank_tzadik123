@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>שמירת טקסט</title>
+  <style>
+    body {
+      font-family: system-ui, sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      margin: 0;
+      background: #f4f5f9;
+    }
+    .card {
+      background: #fff;
+      border: 1px solid #e0e1e8;
+      border-radius: 12px;
+      padding: 28px;
+      width: 100%;
+      max-width: 360px;
+      box-shadow: rgba(0, 0, 0, 0.08) 0 8px 24px -6px;
+      text-align: center;
+    }
+    input {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #e0e1e8;
+      border-radius: 8px;
+      font-size: 16px;
+      box-sizing: border-box;
+      margin: 16px 0;
+    }
+    button {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 8px;
+      background: #2f6fed;
+      color: #fff;
+      font-size: 16px;
+      cursor: pointer;
+    }
+    button:hover {
+      background: #2559c7;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>שמירת טקסט לשרת</h1>
+    <input id="textInput" type="text" maxlength="10" placeholder="עד 10 תווים" />
+    <button id="sendBtn">שלח</button>
+  </div>
+
+  <script>
+    document.getElementById('sendBtn').addEventListener('click', async () => {
+      const input = document.getElementById('textInput');
+      const text = input.value.trim();
+
+      if (!text) {
+        alert('יש להזין טקסט');
+        return;
+      }
+
+      const res = await fetch('/save', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text }),
+      });
+
+      if (res.ok) {
+        alert('הטקסט נשמר בהצלחה');
+        input.value = '';
+      } else {
+        alert('שמירת הטקסט נכשלה');
+      }
+    });
+  </script>
+</body>
+</html>
