@@ -60,6 +60,17 @@ export function BankProvider({ children }) {
       method: 'DELETE',
     });
 
+  const addIncome = (customerId, income) =>
+    apiFetch('/api/income', {
+      method: 'POST',
+      body: JSON.stringify({ customerId, ...income }),
+    });
+
+  const deleteIncome = (customerId, index) =>
+    apiFetch(`/api/income?customerId=${encodeURIComponent(customerId)}&index=${index}`, {
+      method: 'DELETE',
+    });
+
   const value = {
     currentUserName,
     setCurrentUser,
@@ -71,6 +82,8 @@ export function BankProvider({ children }) {
     deleteCustomer,
     addExpense,
     deleteExpense,
+    addIncome,
+    deleteIncome,
   };
 
   return <BankContext.Provider value={value}>{children}</BankContext.Provider>;

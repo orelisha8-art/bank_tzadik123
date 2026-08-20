@@ -17,6 +17,7 @@ export async function connectDB() {
 }
 
 const expenseSchema = new mongoose.Schema({ company: String, amount: Number }, { _id: false });
+const incomeSchema = new mongoose.Schema({ source: String, amount: Number }, { _id: false });
 
 const customerSchema = new mongoose.Schema({
   id: { type: String, unique: true, required: true },
@@ -24,6 +25,7 @@ const customerSchema = new mongoose.Schema({
   password: { type: String, required: true },
   balance: { type: Number, required: true },
   expenses: { type: [expenseSchema], default: [] },
+  income: { type: [incomeSchema], default: [] },
 });
 
 export const Customer = mongoose.models.Customer || mongoose.model('Customer', customerSchema);
