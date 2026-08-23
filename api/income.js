@@ -5,9 +5,10 @@ export default async function handler(req, res) {
 
   if (req.method === 'POST') {
     const { customerId, source, amount } = req.body;
+    const amt = Number(amount);
     const customer = await Customer.findOneAndUpdate(
       { id: customerId },
-      { $push: { income: { source, amount: Number(amount) } } },
+      { $push: { income: { source, amount: amt } }, $inc: { balance: amt } },
       { new: true, projection: { password: 0, __v: 0 } },
     ).lean();
     if (!customer) return res.status(404).json({ error: 'לקוח לא נמצא' });
@@ -19,7 +20,8 @@ export default async function handler(req, res) {
     const customer = await Customer.findOne({ id: customerId });
     if (!customer) return res.status(404).json({ error: 'לקוח לא נמצא' });
 
-    customer.income.splice(Number(index), 1);
+    const [removed] = customer.income.splice(Number(index), 1);
+    if (removed) customer.balance -= removed.amount;
     await customer.save();
 
     const obj = customer.toObject();
